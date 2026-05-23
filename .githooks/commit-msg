@@ -1,0 +1,36 @@
+#!/bin/sh
+
+msg=$(cat "$1" | tr -d '[:space:]')
+
+# Reject empty messages
+if [ -z "$msg" ]; then
+  echo "ERROR: Commit message cannot be empty." >&2
+  exit 1
+fi
+
+message=$(cat "$1")
+
+# Reject trivial or placeholder messages
+lower=$(echo "$message" | tr '[:upper:]' '[:lower:]')
+for bad in "initial commit" "asdf" "qwerty" "test" "fix" "update" "wip" "patch" "change" "tmp" "temp" "foo" "bar" "blah" "stuff" "tweaks" "minor" "trivial" "oops" "idk" "done"; do
+  if [ "$lower" = "$bad" ] || [ "$lower" = "$bad " ] || [ "$lower" = " $bad" ]; then
+    echo "ERROR: Commit message is too trivial: '$bad'" >&2
+    exit 1
+  fi
+done
+
+# Reject single-word messages (too vague)
+word_count=$(echo "$message" | wc -w)
+if [ "$word_count" -lt 3 ]; then
+  echo "ERROR: Commit message must be at least 3 words. Got $word_count." >&2
+  exit 1
+fi
+
+# Reject messages shorter than 10 characters
+char_count=$(echo "$message" | wc -c | tr -d ' ')
+if [ "$char_count" -lt 10 ]; then
+  echo "ERROR: Commit message too short ($char_count chars). Describe the change." >&2
+  exit 1
+fi
+
+exit 0
